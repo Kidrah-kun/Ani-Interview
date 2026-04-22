@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { startDungeon, submitAnswers } from '../api/client'
 import '../styles/interview.css'
@@ -21,6 +21,13 @@ function Interview() {
     const [error, setError] = useState(null)
     const [results, setResults] = useState(null)
 
+    // ── Voice state ───────────────────────────────────────────────────────
+    const [isSpeaking, setIsSpeaking] = useState(false)
+    const [isListening, setIsListening] = useState(false)
+    const [micSupported, setMicSupported] = useState(false)
+    const recognitionRef = useRef(null)
+    const finalTranscriptRef = useRef('')
+
     const playerId = localStorage.getItem('playerId')
 
 
@@ -30,6 +37,72 @@ function Interview() {
             navigate('/dungeons')
         }
     }, [dungeonId, playerId, navigate])
+
+    // ── TTS: speak the current question automatically ─────────────────────
+    useEffect(() => {
+        if (phase !== 'interview') return
+        if (typeof window.speechSynthesis === 'undefined') return
+
+        const questionText = questions[currentQuestionIndex]?.question
+        if (!questionText) return
+
+        window.speechSynthesis.cancel()
+        setIsSpeaking(false)
+
+        const utterance = new SpeechSynthesisUtterance(questionText)
+        utterance.rate = 0.9
+        utterance.pitch = 1
+        utterance.volume = 1
+        utterance.onstart = () => setIsSpeaking(true)
+        utterance.onend = () => setIsSpeaking(false)
+        utterance.onerror = () => setIsSpeaking(false)
+        window.speechSynthesis.speak(utterance)
+
+        return () => {
+            window.speechSynthesis.cancel()
+            setIsSpeaking(false)
+        }
+    }, [questions, currentQuestionIndex, phase])
+
+    // ── STT: set up SpeechRecognition once on mount ───────────────────────
+    useEffect(() => {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition
+        if (!SR) return
+
+        setMicSupported(true)
+        const recognition = new SR()
+        recognition.continuous = true
+        recognition.interimResults = true
+        recognition.lang = 'en-US'
+
+        recognition.onresult = (event) => {
+            let interim = ''
+            let final = ''
+            for (let i = event.resultIndex; i < event.results.length; i++) {
+                const t = event.results[i][0].transcript
+                if (event.results[i].isFinal) final += t
+                else interim += t
+            }
+            if (final) finalTranscriptRef.current += final
+            setCurrentAnswer(finalTranscriptRef.current + interim)
+        }
+
+        recognition.onend = () => setIsListening(false)
+        recognition.onerror = () => setIsListening(false)
+
+        recognitionRef.current = recognition
+
+        return () => {
+            try { recognition.stop() } catch (_) {}
+            window.speechSynthesis.cancel()
+        }
+    }, [])
+
+    // ── Reset voice transcript accumulator on question change ─────────────
+    useEffect(() => {
+        finalTranscriptRef.current = ''
+        try { recognitionRef.current?.stop() } catch (_) {}
+    }, [currentQuestionIndex])
 
     const handleStartDungeon = async () => {
         setPhase('loading')
@@ -143,6 +216,38 @@ function Interview() {
         return colors[rank] || '#8b8b8b'
     }
 
+    // ── Voice handlers ────────────────────────────────────────────────────
+    const toggleMic = () => {
+        if (!recognitionRef.current) return
+        if (isListening) {
+            try { recognitionRef.current.stop() } catch (_) {}
+            setIsListening(false)
+        } else {
+            // Pause TTS so mic doesn't pick it up
+            window.speechSynthesis.cancel()
+            setIsSpeaking(false)
+            // Preserve any text already typed as base for this session
+            finalTranscriptRef.current = currentAnswer.trim()
+                ? currentAnswer.trimEnd() + ' '
+                : ''
+            try {
+                recognitionRef.current.start()
+                setIsListening(true)
+            } catch (_) {}
+        }
+    }
+
+    const replayQuestion = () => {
+        if (!currentQuestion?.question || typeof window.speechSynthesis === 'undefined') return
+        window.speechSynthesis.cancel()
+        const utterance = new SpeechSynthesisUtterance(currentQuestion.question)
+        utterance.rate = 0.9
+        utterance.onstart = () => setIsSpeaking(true)
+        utterance.onend = () => setIsSpeaking(false)
+        utterance.onerror = () => setIsSpeaking(false)
+        window.speechSynthesis.speak(utterance)
+    }
+
     const currentQuestion = questions[currentQuestionIndex]
 
     // Confirmation Phase
@@ -249,17 +354,41 @@ function Interview() {
                         <div className="question-number">Q{currentQuestionIndex + 1}</div>
                         <p className="question-text">{currentQuestion?.question}</p>
                     </div>
+                    <div className="voice-question-controls">
+                        {isSpeaking && <span className="speaking-badge">🔊 Speaking...</span>}
+                        <button
+                            className="btn-replay"
+                            onClick={replayQuestion}
+                            title="Replay question aloud"
+                            disabled={isSpeaking}
+                        >
+                            {isSpeaking ? '🔊' : '🔁'} Replay
+                        </button>
+                    </div>
                 </div>
 
                 {/* Answer Area */}
                 <div className="answer-panel">
                     <textarea
                         className="answer-input"
-                        placeholder="Type your answer here..."
+                        placeholder={isListening ? '🎤 Listening… speak your answer' : 'Type your answer here…'}
                         value={currentAnswer}
                         onChange={handleAnswerChange}
                         disabled={phase === 'submitting'}
                     />
+                    {micSupported && (
+                        <div className="voice-input-controls">
+                            <button
+                                className={`btn-mic ${isListening ? 'listening' : ''}`}
+                                onClick={toggleMic}
+                                disabled={phase === 'submitting'}
+                                title={isListening ? 'Stop recording' : 'Start voice input'}
+                            >
+                                {isListening ? '⏹ Stop Speaking' : '🎤 Speak Answer'}
+                            </button>
+                            {isListening && <span className="mic-status">🔴 Recording...</span>}
+                        </div>
+                    )}
                 </div>
 
                 {/* Controls */}
