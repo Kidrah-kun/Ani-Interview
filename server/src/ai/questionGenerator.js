@@ -1,8 +1,8 @@
 import { callLLM } from "../services/llm.service.js";
 import { buildQuestionPrompt } from "../prompts/questionPrompt.js";
 
-export async function generateQuestions({ rank, role, isBoss }) {
-  const prompt = buildQuestionPrompt({ rank, role, isBoss });
+export async function generateQuestions({ rank, role, isBoss, dungeonType }) {
+  const prompt = buildQuestionPrompt({ rank, role, isBoss, dungeonType });
   const response = await callLLM(prompt);
 
   try {

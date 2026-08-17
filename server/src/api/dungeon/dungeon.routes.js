@@ -231,11 +231,12 @@ router.post("/start", async (req, res) => {
       }
     }
 
-    // Generate questions based on DUNGEON rank (not player rank!)
+    // Generate questions based on DUNGEON rank and specific dungeon type
     const questions = await generateQuestions({
       rank: dungeonRank,
       role: player.class,
       isBoss,
+      dungeonType,  // Bug 4 fix: pass specific dungeon topic
     });
 
     /**

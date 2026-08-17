@@ -42,7 +42,8 @@ function Navbar() {
     return (
         <nav className="main-navbar">
             <div className="nav-left">
-                <Link to="/" className="nav-logo">
+                {/* Bug 3 fix: go to dashboard, not landing page */}
+                <Link to="/dashboard" className="nav-logo">
                     <img src="/assets/dragon_logo.png" alt="Logo" className="logo-img" />
                     <span className="logo-text">ANI-INTERVIEW</span>
                 </Link>

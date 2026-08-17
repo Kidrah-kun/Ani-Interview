@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { registerPlayer, loginPlayer } from '../api/client'
 import '../styles/signup.css'
 
@@ -25,7 +25,12 @@ function generatePlayerId() {
 
 function Signup() {
     const navigate = useNavigate()
-    const [currentScene, setCurrentScene] = useState('dungeon')
+    const location = useLocation()
+    // Bug 2 fix: if login mode is passed via state, skip intro and show login form
+    const incomingMode = location.state?.mode || 'register'
+    const [currentScene, setCurrentScene] = useState(
+        incomingMode === 'login' ? 'register' : 'dungeon'
+    )
     const [currentDialog, setCurrentDialog] = useState(0)
     const [dialogText, setDialogText] = useState('')
     const [isTyping, setIsTyping] = useState(false)
@@ -36,7 +41,7 @@ function Signup() {
     const [resumeUploaded, setResumeUploaded] = useState(false)
     const [playerId, setPlayerId] = useState('')
     const [isSubmitting, setIsSubmitting] = useState(false)
-    const [authMode, setAuthMode] = useState('register')
+    const [authMode, setAuthMode] = useState(incomingMode)
 
     const typingTimeoutRef = useRef(null)
 
@@ -180,6 +185,14 @@ function Signup() {
             <div className={`scene ${currentScene === 'guildmaster' ? 'active' : ''}`}>
                 <div className="scene-bg guild-bg"></div>
                 <div className="vignette"></div>
+
+                {/* Bug 1 fix: Skip intro button */}
+                <button
+                    className="skip-intro-btn"
+                    onClick={() => setCurrentScene('register')}
+                >
+                    Skip Intro ⏩
+                </button>
 
                 <div className="guildmaster-container">
                     <img

@@ -1,12 +1,21 @@
 import { useState, useRef, useEffect } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import '../styles/landing.css'
 
 function Landing() {
+    const navigate = useNavigate()
     const [showContent, setShowContent] = useState(false)
     const [introVisible, setIntroVisible] = useState(true)
     const [introFading, setIntroFading] = useState(false)
     const videoRef = useRef(null)
+
+    // Bug 3 fix: If already logged in, go straight to dashboard
+    useEffect(() => {
+        const playerId = localStorage.getItem('playerId')
+        if (playerId && playerId.length >= 10 && !playerId.startsWith('SZ')) {
+            navigate('/dashboard', { replace: true })
+        }
+    }, [navigate])
 
     useEffect(() => {
         const video = videoRef.current
@@ -90,7 +99,8 @@ function Landing() {
 
                     {/* Buttons */}
                     <div className="button-group">
-                        <Link to="/signup" className="btn btn-primary">
+                        {/* Bug 2 fix: Login passes mode=login so Signup skips intro */}
+                        <Link to="/signup" state={{ mode: 'login' }} className="btn btn-primary">
                             <span className="btn-text">LOG IN</span>
                             <span className="btn-border"></span>
                         </Link>
