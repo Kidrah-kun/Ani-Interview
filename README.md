@@ -1,4 +1,16 @@
+![Project banner](docs/showcase/banner.svg)
+
+[![Project checks](https://github.com/Kidrah-kun/Ani-Interview/actions/workflows/checks.yml/badge.svg)](https://github.com/Kidrah-kun/Ani-Interview/actions/workflows/checks.yml)
+
 # Ani-Interview
+
+[Architecture and decisions](docs/showcase/engineering.md) · [Open app](https://ani-interview-vohr.vercel.app/)
+
+<details><summary>Watch the walkthrough</summary>
+
+![Walkthrough](docs/showcase/tour.gif)
+
+</details>
 
 A mock interview app that turns practice sessions into guild challenges. Pick a dungeon, answer interview questions and revisit earlier attempts. The client presents progress through a dashboard, records and a hall of fame.
 

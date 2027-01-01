@@ -20,6 +20,11 @@ function Landing() {
     useEffect(() => {
         const video = videoRef.current
         if (!video) return
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            setIntroVisible(false)
+            setShowContent(true)
+            return
+        }
 
         // Try to play the video
         video.play().catch(() => {
@@ -60,6 +65,7 @@ function Landing() {
                     className={`gate-intro ${introFading ? 'fade-out' : ''}`}
                     onClick={skipIntro}
                 >
+                    <button className="skip-intro" type="button">Skip intro</button>
                     <video
                         ref={videoRef}
                         className="gate-video"
@@ -73,6 +79,7 @@ function Landing() {
 
             <div
                 className="landing-container"
+                inert={showContent ? undefined : ""}
                 style={{ opacity: showContent ? 1 : 0 }}
             >
                 {/* Background layer */}

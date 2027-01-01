@@ -415,3 +415,15 @@ body {
     outline: 2px solid var(--color-blood);
     outline-offset: 3px;
 }
+.skip-intro {
+    position: absolute;
+    z-index: 1;
+    right: 1.25rem;
+    bottom: 2rem;
+    border: 1px solid currentColor;
+    border-radius: 6px;
+    color: #ffe2af;
+    background: #14131c;
+    padding: .7em 1.15em;
+    cursor: pointer;
+}
